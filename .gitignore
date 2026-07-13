@@ -1,0 +1,16 @@
+# Rust
+/target
+Cargo.lock.orig
+
+# Node / viewer
+node_modules/
+viewer/dist/
+*.log
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Local scratch
+frames.json

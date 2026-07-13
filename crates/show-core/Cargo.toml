@@ -1,0 +1,27 @@
+[package]
+name = "show-core"
+description = "Drone light-show choreography compiler, safety validator, and swarm simulator."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ron.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+rayon.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+criterion = "0.5"
+proptest = "1"
+
+[[bench]]
+name = "engine"
+harness = false

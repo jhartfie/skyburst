@@ -1,0 +1,42 @@
+// Skyburst — "Independence Day"
+//
+// A declarative drone light show. Each scene names a target Formation, a color,
+// and the time budget to *morph into* it (`transition`) then *hold* it (`hold`),
+// in seconds. The compiler solves drone→target assignment, sizes each transition
+// so it's kinematically feasible, and de-conflicts crossing paths in altitude.
+//
+// The authored `transition` is a lower bound: the compiler stretches it if a
+// move would otherwise exceed the limits below. Coordinates are metres, Y-up.
+Show(
+    name: "Independence Day",
+    drone_count: 300,
+
+    // The volume every drone must stay within (a generous simulated airspace).
+    geofence: (min: (-150.0, 0.0, -150.0), max: (150.0, 170.0, 150.0)),
+
+    // Kinematic + safety limits enforced by the trajectory generator and the
+    // safety validator.
+    limits: (
+        max_speed: 10.0,      // m/s
+        max_accel: 5.0,       // m/s^2
+        max_jerk: 25.0,       // m/s^3
+        min_separation: 2.0,  // m, centre-to-centre
+    ),
+
+    scenes: [
+        // Rise off the launch pad.
+        Scene(name: "Launch",        transition: 5.0, hold: 3.0, formation: Grid,                       color: White,   effect: FadeIn),
+        // Gather into a glowing blue sphere.
+        Scene(name: "Ascension",     transition: 7.0, hold: 3.0, formation: Sphere(radius: 46.0),        color: Blue),
+        // A single bright star.
+        Scene(name: "Lone Star",     transition: 7.0, hold: 4.0, formation: Star(points: 5, radius: 1.0), color: White),
+        // Old Glory — stripes + starred canton (formation supplies its own colors).
+        Scene(name: "Old Glory",     transition: 8.0, hold: 5.0, formation: Flag,                        color: Multi),
+        // The year of independence.
+        Scene(name: "Spirit of '76", transition: 8.0, hold: 4.0, formation: Text("1776"),               color: Gold),
+        // U.S.A.
+        Scene(name: "U S A",         transition: 7.0, hold: 4.0, formation: Text("USA"),                 color: Red),
+        // Grand finale: a sky full of fireworks.
+        Scene(name: "Grand Finale",  transition: 7.0, hold: 8.0, formation: Burst,                       color: Rainbow, effect: Twinkle),
+    ],
+)

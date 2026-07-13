@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Skyburst — Drone Light Show</title>
+    <style>
+      :root {
+        --panel: rgba(10, 14, 26, 0.72);
+        --border: rgba(120, 150, 220, 0.22);
+        --text: #dfe6f5;
+        --muted: #8792ad;
+        --ok: #55e6a5;
+        --bad: #ff6b81;
+        --accent: #6fb0ff;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #05070f; }
+      body {
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: var(--text);
+      }
+      #app { position: fixed; inset: 0; }
+      canvas { display: block; }
+
+      .panel {
+        position: absolute;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
+      /* Title */
+      #title { top: 18px; left: 18px; padding: 12px 16px; }
+      #title h1 { margin: 0; font-size: 16px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; }
+      #title h1 .spark { color: var(--accent); }
+      #title p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+
+      /* HUD */
+      #hud { top: 18px; right: 18px; padding: 14px 16px; width: 232px; }
+      #hud .scene { font-size: 15px; font-weight: 600; margin-bottom: 10px; letter-spacing: 0.02em; }
+      #hud .scene small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 2px; }
+      .row { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; font-size: 13px; padding: 3px 0; }
+      .row .k { color: var(--muted); }
+      .row .v { font-weight: 600; }
+      .row .v.ok { color: var(--ok); }
+      .row .v.bad { color: var(--bad); }
+      #verdict { margin-top: 10px; padding: 6px 10px; border-radius: 8px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+      #verdict.ok { background: rgba(85, 230, 165, 0.14); color: var(--ok); border: 1px solid rgba(85, 230, 165, 0.35); }
+      #verdict.bad { background: rgba(255, 107, 129, 0.14); color: var(--bad); border: 1px solid rgba(255, 107, 129, 0.35); }
+
+      /* Transport */
+      #transport { left: 50%; transform: translateX(-50%); bottom: 20px; width: min(760px, calc(100% - 36px)); padding: 12px 16px; display: flex; align-items: center; gap: 14px; }
+      button.play { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: rgba(111, 176, 255, 0.15); color: var(--text); font-size: 15px; cursor: pointer; }
+      button.play:hover { background: rgba(111, 176, 255, 0.3); }
+      #seek { flex: 1; -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: rgba(140, 160, 210, 0.25); outline: none; cursor: pointer; }
+      #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(111,176,255,0.8); }
+      #seek::-moz-range-thumb { width: 15px; height: 15px; border: none; border-radius: 50%; background: var(--accent); }
+      #clock { flex: none; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); min-width: 96px; text-align: right; }
+      select#speed { background: rgba(140,160,210,0.12); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; cursor: pointer; }
+
+      #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; letter-spacing: 0.1em; }
+      #hint { position: absolute; bottom: 78px; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 11px; letter-spacing: 0.05em; opacity: 0.7; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="title" class="panel">
+      <h1><span class="spark">✦</span> Skyburst</h1>
+      <p>Drone light-show compiler &amp; swarm simulator</p>
+    </div>
+
+    <div id="hud" class="panel">
+      <div class="scene"><small>Scene</small><span id="scene-name">—</span></div>
+      <div class="row"><span class="k">Drones</span><span class="v" id="drone-count">—</span></div>
+      <div class="row"><span class="k">Min separation</span><span class="v" id="sep">—</span></div>
+      <div class="row"><span class="k">Max speed</span><span class="v" id="speed-val">—</span></div>
+      <div class="row"><span class="k">Peak accel</span><span class="v" id="accel-val">—</span></div>
+      <div id="verdict">—</div>
+    </div>
+
+    <div id="transport" class="panel">
+      <button class="play" id="play" aria-label="Play/Pause">❚❚</button>
+      <input id="seek" type="range" min="0" max="1000" value="0" />
+      <span id="clock">0:00 / 0:00</span>
+      <select id="speed" aria-label="Playback speed">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+    </div>
+
+    <div id="hint">drag to orbit · scroll to zoom</div>
+    <div id="loading">loading show…</div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
